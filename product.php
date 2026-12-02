@@ -24,7 +24,7 @@ if ($productId === false || $productId === null) {
 } else {
     try {
         $statement = database_connection()->prepare(
-            'SELECT product_id, name, category, price, description FROM products WHERE product_id = :id'
+            'SELECT product_id, name, category, price, description FROM product WHERE product_id = :id'
         );
         $statement->execute(['id' => $productId]);
         $result = $statement->fetch();
@@ -90,7 +90,6 @@ $description = trim((string) ($product['description'] ?? ''));
     .cart-link {
       display: inline-flex;
       align-items: center;
-      gap: 0.25rem;
       padding: 0.65rem 0.85rem;
       border: 1px solid #e8e5e0;
       border-radius: 7px;
@@ -123,17 +122,11 @@ $description = trim((string) ($product['description'] ?? ''));
     }
 
     .product-image {
-      overflow: hidden;
+      display: block;
+      width: 100%;
       min-height: 360px;
       border-radius: 12px;
       background: #f1e8df;
-    }
-
-    .product-image img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      min-height: 360px;
       object-fit: cover;
     }
 
@@ -161,6 +154,34 @@ $description = trim((string) ($product['description'] ?? ''));
       white-space: pre-line;
     }
 
+    .quantity-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .quantity-button {
+      width: 2.75rem;
+      height: 2.75rem;
+      border: 1px solid #e8e5e0;
+      border-radius: 7px;
+      background: #fff;
+      color: #843a2b;
+      font: inherit;
+      font-size: 1.25rem;
+      cursor: pointer;
+    }
+
+    .quantity-input {
+      width: 5rem;
+      height: 2.75rem;
+      border: 1px solid #e8e5e0;
+      border-radius: 7px;
+      font: inherit;
+      text-align: center;
+    }
+
     .add-to-cart {
       width: 100%;
       padding: 0.9rem 1rem;
@@ -175,6 +196,11 @@ $description = trim((string) ($product['description'] ?? ''));
 
     .add-to-cart:hover {
       background: #843a2b;
+    }
+
+    .add-to-cart:disabled {
+      cursor: wait;
+      opacity: 0.7;
     }
 
     .add-to-cart:focus-visible {
@@ -202,8 +228,7 @@ $description = trim((string) ($product['description'] ?? ''));
         gap: 1.5rem;
       }
 
-      .product-image,
-      .product-image img {
+      .product-image {
         min-height: 280px;
         max-height: 420px;
       }
@@ -212,26 +237,40 @@ $description = trim((string) ($product['description'] ?? ''));
 </head>
 <body>
   <header>
-    <a class="home-link" href="shop.php">← 回到商店</a>
+    <a class="home-link" href="index.php">← 回首頁</a>
     <h1 class="brand">模型公仔小舖</h1>
-    <a class="cart-link" href="cart.php">購物車：<span data-cart-count>0</span> 件</a>
+    <a class="cart-link" href="cart.php">購物車</a>
   </header>
   <main>
     <?php if ($product === null): ?>
       <p role="status"><?= escape_html($pageMessage ?? '找不到這項商品。') ?></p>
     <?php else: ?>
       <article class="product-detail">
-        <div class="product-image">
-          <img
-            src="images/item<?= escape_html((string) $product['product_id']) ?>.jpg"
-            alt="<?= escape_html((string) $product['name']) ?>"
-          >
-        </div>
+        <img
+          class="product-image"
+          src="images/item<?= escape_html((string) $product['product_id']) ?>.jpg"
+          alt="<?= escape_html((string) $product['name']) ?>"
+        >
         <section class="product-info" aria-labelledby="product-name">
           <h2 id="product-name"><?= escape_html((string) $product['name']) ?></h2>
           <p class="category"><?= escape_html((string) $product['category']) ?></p>
           <p class="price">NT$ <?= number_format((float) $product['price']) ?></p>
           <p class="description"><?= $description !== '' ? escape_html($description) : '此商品的詳細介紹尚未新增。' ?></p>
+          <div class="quantity-control" aria-label="選擇購買數量">
+            <button class="quantity-button" id="quantity-decrease" type="button" aria-label="減少數量">−</button>
+            <input
+              class="quantity-input"
+              id="quantity"
+              type="number"
+              min="1"
+              max="4294967295"
+              step="1"
+              value="1"
+              inputmode="numeric"
+              aria-label="商品數量"
+            >
+            <button class="quantity-button" id="quantity-increase" type="button" aria-label="增加數量">+</button>
+          </div>
           <button
             class="add-to-cart"
             id="add-to-cart"
@@ -246,9 +285,43 @@ $description = trim((string) ($product['description'] ?? ''));
   <script src="cart.js"></script>
   <script>
     const cartStatus = document.querySelector("#cart-status");
-    document.querySelector("#add-to-cart")?.addEventListener("click", (event) => {
-      const quantity = window.shoppingCart.add(event.currentTarget.dataset.productId);
-      cartStatus.textContent = `已加入購物車，目前此商品共 ${quantity} 件。`;
+    const quantityInput = document.querySelector("#quantity");
+    const decreaseButton = document.querySelector("#quantity-decrease");
+    const increaseButton = document.querySelector("#quantity-increase");
+
+    decreaseButton?.addEventListener("click", () => {
+      const quantity = Number(quantityInput.value);
+      quantityInput.value = String(Number.isInteger(quantity) ? Math.max(1, quantity - 1) : 1);
+    });
+
+    increaseButton?.addEventListener("click", () => {
+      const quantity = Number(quantityInput.value);
+      const nextQuantity = Number.isInteger(quantity) && quantity >= 1 ? quantity + 1 : 1;
+      if (nextQuantity <= Number(quantityInput.max)) {
+        quantityInput.value = String(nextQuantity);
+      }
+    });
+
+    document.querySelector("#add-to-cart")?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      const quantity = Number(quantityInput.value);
+
+      if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > Number(quantityInput.max)) {
+        cartStatus.textContent = "請輸入有效的購買數量。";
+        return;
+      }
+
+      button.disabled = true;
+      cartStatus.textContent = "正在加入購物車…";
+
+      try {
+        const cartItem = await window.shoppingCart.add(button.dataset.productId, quantity);
+        cartStatus.textContent = `已加入 ${quantity} 件，目前此商品共 ${cartItem.quantity} 件。`;
+      } catch (error) {
+        cartStatus.textContent = `加入購物車失敗：${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
     });
   </script>
 </body>

@@ -1,51 +1,59 @@
 (() => {
-  const storageKey = "shoppingCart";
+  const apiUrl = new URL("api/cart.php", window.location.href);
 
-  function readItems() {
-    const storedItems = localStorage.getItem(storageKey);
+  async function request(method, body) {
+    const options = {
+      method,
+      headers: { Accept: "application/json" }
+    };
 
-    if (storedItems === null) {
-      return {};
+    if (body !== undefined) {
+      options.headers["Content-Type"] = "application/json";
+      options.body = JSON.stringify(body);
     }
 
-    const items = JSON.parse(storedItems);
-    if (items === null || typeof items !== "object" || Array.isArray(items)) {
-      throw new TypeError("購物車資料格式錯誤。");
+    const response = await fetch(apiUrl, options);
+    const contentType = response.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      throw new Error(`購物車 API 沒有回傳 JSON（HTTP ${response.status}）。`);
     }
 
-    for (const [productId, quantity] of Object.entries(items)) {
-      if (!/^[1-9]\d*$/.test(productId) || !Number.isSafeInteger(quantity) || quantity < 1) {
-        throw new TypeError("購物車商品資料格式錯誤。");
-      }
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error || "無法更新購物車。");
     }
 
-    return items;
+    return result;
   }
 
-  function getCount(items = readItems()) {
-    return Object.values(items).reduce((total, quantity) => total + quantity, 0);
-  }
-
-  function updateCount() {
-    const count = getCount();
+  function setCount(count) {
     document.querySelectorAll("[data-cart-count]").forEach((element) => {
       element.textContent = count;
+      element.removeAttribute("title");
     });
   }
 
-  function add(productId) {
-    const id = String(Number(productId));
-    if (!Number.isSafeInteger(Number(id)) || Number(id) < 1) {
-      throw new TypeError("商品編號無效。");
-    }
-
-    const items = readItems();
-    items[id] = (items[id] || 0) + 1;
-    localStorage.setItem(storageKey, JSON.stringify(items));
-    updateCount();
-    return items[id];
+  async function get() {
+    const result = await request("GET");
+    setCount(result.count);
+    return result;
   }
 
-  window.shoppingCart = { readItems, getCount, updateCount, add };
-  updateCount();
+  async function add(productId, quantity) {
+    const result = await request("POST", {
+      product_id: Number(productId),
+      quantity: Number(quantity)
+    });
+    setCount(result.count);
+    return result;
+  }
+
+  window.shoppingCart = { get, add };
+
+  get().catch((error) => {
+    document.querySelectorAll("[data-cart-count]").forEach((element) => {
+      element.textContent = "!";
+      element.title = error.message;
+    });
+  });
 })();

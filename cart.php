@@ -208,7 +208,7 @@
       return `NT$ ${numberFormat.format(price)}`;
     }
 
-    function createCartItem(product, quantity) {
+    function createCartItem(product) {
       const item = document.createElement("article");
       item.className = "cart-item";
 
@@ -219,7 +219,7 @@
 
       const details = document.createElement("div");
       const name = document.createElement("h3");
-      name.textContent = product.name;
+      name.textContent = `${product.name} × ${product.quantity}`;
 
       const category = document.createElement("p");
       category.className = "category";
@@ -227,82 +227,32 @@
 
       const unitPrice = document.createElement("p");
       unitPrice.className = "unit-price";
-      unitPrice.textContent = formatPrice(Number(product.price));
-
-      const quantityText = document.createElement("p");
-      quantityText.className = "quantity";
-      quantityText.textContent = `數量：${quantity}`;
+      unitPrice.textContent = `單價：${formatPrice(Number(product.price))}`;
 
       const subtotal = document.createElement("p");
       subtotal.className = "subtotal";
-      subtotal.textContent = `小計：${formatPrice(Number(product.price) * quantity)}`;
+      subtotal.textContent = formatPrice(Number(product.subtotal));
 
-      details.append(name, category, unitPrice, quantityText);
+      details.append(name, category, unitPrice);
       item.append(image, details, subtotal);
       return item;
     }
 
     async function loadCart() {
-      let cartItems;
-      try {
-        cartItems = window.shoppingCart.readItems();
-      } catch (error) {
-        cartStatus.textContent = `購物車讀取失敗：${error.message}`;
-        return;
-      }
-
-      const productIds = Object.keys(cartItems);
-      if (productIds.length === 0) {
-        cartStatus.textContent = "購物車目前沒有商品。";
-        return;
-      }
-
       cartStatus.textContent = "正在載入購物車商品…";
 
       try {
-        const apiUrl = new URL("api/products.php", window.location.href);
-        const response = await fetch(apiUrl, {
-          headers: { Accept: "application/json" }
-        });
-        const contentType = response.headers.get("content-type") || "";
-
-        if (!contentType.includes("application/json")) {
-          throw new Error(
-            `API 沒有回傳 JSON（HTTP ${response.status}）。請確認 api 資料夾與 cart.php 放在同一個專案資料夾中。`
-          );
+        const cart = await window.shoppingCart.get();
+        if (cart.items.length === 0) {
+          cartItemsContainer.replaceChildren();
+          cartTotal.textContent = `總金額：${formatPrice(0)}`;
+          cartStatus.textContent = "購物車目前沒有商品。";
+          return;
         }
 
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(result.error || "無法載入商品");
-        }
-
-        const productsById = new Map(
-          result.products.map((product) => [String(product.product_id), product])
-        );
-        const cartRows = [];
-        let total = 0;
-        let missingItems = 0;
-
-        for (const [productId, quantity] of Object.entries(cartItems)) {
-          const product = productsById.get(productId);
-          if (!product) {
-            missingItems += 1;
-            continue;
-          }
-
-          total += Number(product.price) * quantity;
-          cartRows.push(createCartItem(product, quantity));
-        }
-
-        cartItemsContainer.replaceChildren(...cartRows);
-        cartTotal.textContent = `總金額：${formatPrice(total)}`;
-        cartStatus.textContent = missingItems > 0
-          ? `${missingItems} 項商品已無法找到，未列入總金額。`
-          : cartRows.length === 0
-            ? "購物車目前沒有可顯示的商品。"
-            : "";
+        cartItemsContainer.replaceChildren(...cart.items.map(createCartItem));
+        cartTotal.textContent = `總金額：${formatPrice(Number(cart.total))}`;
+        cartStatus.textContent = "";
       } catch (error) {
         cartStatus.textContent = `購物車載入失敗：${error.message}`;
       }
