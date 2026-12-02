@@ -1,30 +1,16 @@
 # MariaDB setup
 
-This project reads products from the `products` table in the `shopping_db`
-database. The supplied SQL dump creates the tables but does not insert products
-or include the category and description fields.
+The shop reads products from the `product` table in the `shopping_db`
+database. Run [`database/fixed-products.sql`](./database/fixed-products.sql)
+to create the database and table and seed or update all 20 products, including
+their names, categories, prices, and descriptions. Rerunning the script updates
+the seeded product IDs with the values in the SQL file.
 
-## 1. Import the SQL dump
-
-In phpMyAdmin, create/select the `shopping_db` database, then use **Import** to
-load `shopping_db.sql`. Alternatively, from a terminal:
+In phpMyAdmin, import `database/fixed-products.sql`. Alternatively, from the
+project directory, run:
 
 ```sh
-mariadb -u YOUR_DB_USER -p shopping_db < /path/to/shopping_db.sql
-```
-
-After importing the dump, run [`database/setup-placeholder-products.sql`](./database/setup-placeholder-products.sql)
-to add the `category` and `description` fields and three starter products
-(`item1` through `item3`, with prices set to `0`). The script avoids adding the
-columns or starter products again if you rerun it.
-
-Enter each product's description in the `description` field in phpMyAdmin. For
-example, update the `product_id` below to the ID of the product you want to edit:
-
-```sql
-UPDATE products
-SET description = 'Write the product details here.'
-WHERE product_id = 1;
+mariadb -u YOUR_DB_USER -p < database/fixed-products.sql
 ```
 
 Product cards open `product.php` for that product. Put its image in the
@@ -53,8 +39,7 @@ The PHP installation needs the PDO MySQL driver (`pdo_mysql`).
    Keep the `api`, `config`, and `database` subfolders and the PHP/JS files in
    their existing locations.
 2. Start **Apache** and **MySQL** in the XAMPP Control Panel. In phpMyAdmin,
-   import `shopping_db.sql` into `shopping_db`, then run
-   [`database/setup-placeholder-products.sql`](./database/setup-placeholder-products.sql).
+   import [`database/fixed-products.sql`](./database/fixed-products.sql).
 3. Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` as
    Windows environment variables, then restart XAMPP so Apache receives them.
    For a default local XAMPP database, the user is often `root` with an empty

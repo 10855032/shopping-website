@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 
 try {
     $statement = database_connection()->query(
-        'SELECT product_id, name, category, price FROM product ORDER BY product_id'
+        'SELECT product_id, name, category, price, description FROM product ORDER BY product_id'
     );
 
     echo json_encode(

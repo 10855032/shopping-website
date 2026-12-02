@@ -175,6 +175,16 @@
       font-size: 0.875rem;
     }
 
+    .description {
+      display: -webkit-box;
+      overflow: hidden;
+      margin: 0 0 1rem;
+      color: #514a43;
+      line-height: 1.5;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 4;
+    }
+
     .price {
       margin: 0 0 1rem;
       color: #a64b37;
@@ -280,11 +290,15 @@
       category.className = "category";
       category.textContent = product.category;
 
+      const description = document.createElement("p");
+      description.className = "description";
+      description.textContent = product.description || "此商品的詳細介紹尚未新增。";
+
       const price = document.createElement("p");
       price.className = "price";
       price.textContent = `NT$ ${Number(product.price).toLocaleString("zh-TW")}`;
 
-      info.append(name, category, price);
+      info.append(name, category, description, price);
       link.append(art, info);
       card.append(link);
       return card;
@@ -313,7 +327,7 @@
         }
 
         if (result.products.length === 0) {
-          productsStatus.textContent = "目前沒有商品，請先在 products 資料表新增商品。";
+          productsStatus.textContent = "目前沒有商品，請先在 product 資料表新增商品。";
           return;
         }
 
