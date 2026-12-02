@@ -4,7 +4,8 @@
   async function request(method, body) {
     const options = {
       method,
-      headers: { Accept: "application/json" }
+      headers: { Accept: "application/json" },
+      cache: "no-store"
     };
 
     if (body !== undefined) {

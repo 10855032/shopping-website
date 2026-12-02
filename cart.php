@@ -207,7 +207,6 @@
     <footer class="cart-summary">
       <p class="total" id="cart-total">總金額：NT$ 0</p>
       <button class="checkout" id="checkout-button" type="button">去付款</button>
-      <button class="checkout" id="checkout-button" type="button">去付款</button>
     </footer>
   </main>
   <script src="cart.js"></script>
@@ -215,7 +214,6 @@
     const cartStatus = document.querySelector("#cart-status");
     const cartItemsContainer = document.querySelector("#cart-items");
     const cartTotal = document.querySelector("#cart-total");
-    const checkoutButton = document.querySelector("#checkout-button");
     const checkoutButton = document.querySelector("#checkout-button");
     const numberFormat = new Intl.NumberFormat("zh-TW");
 
