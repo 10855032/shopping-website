@@ -63,6 +63,27 @@
       outline-offset: 3px;
     }
 
+    #checkout-notice {
+      position: fixed;
+      z-index: 1;
+      top: 1rem;
+      left: 50%;
+      margin: 0;
+      padding: 1rem 1.5rem;
+      transform: translateX(-50%);
+      border: 1px solid #b8d7bd;
+      border-radius: 8px;
+      background: #edf7ee;
+      color: #245c2e;
+      box-shadow: 0 4px 16px rgb(34 25 18 / 12%);
+      font-weight: 700;
+      text-align: center;
+    }
+
+    #checkout-notice[hidden] {
+      display: none;
+    }
+
     main {
       width: min(1200px, calc(100% - 3rem));
       margin: 0 auto;
@@ -205,6 +226,7 @@
   </style>
 </head>
 <body>
+  <p id="checkout-notice" role="status" aria-live="polite" hidden>付款成功，感謝購買！</p>
   <header>
     <a class="home-link" href="index.php">← 回首頁</a>
     <h1 class="brand">模型公仔小舖</h1>
@@ -221,6 +243,15 @@
   <script>
     const productsContainer = document.querySelector("#products");
     const productsStatus = document.querySelector("#products-status");
+    const checkoutNotice = document.querySelector("#checkout-notice");
+
+    if (new URLSearchParams(window.location.search).get("checkout") === "success") {
+      checkoutNotice.hidden = false;
+      window.history.replaceState({}, "", window.location.pathname);
+      window.setTimeout(() => {
+        checkoutNotice.hidden = true;
+      }, 5000);
+    }
 
     function createProductCard(product) {
       const card = document.createElement("article");
@@ -235,7 +266,7 @@
 
       const image = document.createElement("img");
       image.src = `images/item${product.product_id}.jpg`;
-      image.alt = product.name;
+      image.alt = "";
       image.loading = "lazy";
       art.append(image);
 
