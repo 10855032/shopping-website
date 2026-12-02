@@ -48,7 +48,13 @@
     return result;
   }
 
-  window.shoppingCart = { get, add };
+  async function clear() {
+    const result = await request("DELETE");
+    setCount(result.count);
+    return result;
+  }
+
+  window.shoppingCart = { get, add, clear };
 
   get().catch((error) => {
     document.querySelectorAll("[data-cart-count]").forEach((element) => {

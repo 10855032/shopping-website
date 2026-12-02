@@ -14,8 +14,8 @@ function respond_with_error(int $status, string $message): never
 }
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-if (!in_array($method, ['GET', 'POST'], true)) {
-    header('Allow: GET, POST');
+if (!in_array($method, ['GET', 'POST', 'DELETE'], true)) {
+    header('Allow: GET, POST, DELETE');
     respond_with_error(405, '不支援的請求方式。');
 }
 
@@ -67,6 +67,15 @@ try {
 
         echo json_encode(
             ['items' => $items, 'count' => (int) $summary['count'], 'total' => $summary['total']],
+            JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+        );
+        exit;
+    }
+
+    if ($method === 'DELETE') {
+        $database->exec('DELETE FROM cart');
+        echo json_encode(
+            ['items' => [], 'count' => 0, 'total' => 0],
             JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
         );
         exit;

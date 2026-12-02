@@ -156,6 +156,12 @@
     .checkout:disabled {
       cursor: wait;
       opacity: 0.7;
+      cursor: pointer;
+    }
+
+    .checkout:disabled {
+      cursor: wait;
+      opacity: 0.7;
     }
 
     @media (max-width: 600px) {
@@ -201,6 +207,7 @@
     <footer class="cart-summary">
       <p class="total" id="cart-total">總金額：NT$ 0</p>
       <button class="checkout" id="checkout-button" type="button">去付款</button>
+      <button class="checkout" id="checkout-button" type="button">去付款</button>
     </footer>
   </main>
   <script src="cart.js"></script>
@@ -208,6 +215,7 @@
     const cartStatus = document.querySelector("#cart-status");
     const cartItemsContainer = document.querySelector("#cart-items");
     const cartTotal = document.querySelector("#cart-total");
+    const checkoutButton = document.querySelector("#checkout-button");
     const checkoutButton = document.querySelector("#checkout-button");
     const numberFormat = new Intl.NumberFormat("zh-TW");
 
@@ -221,6 +229,7 @@
 
       const image = document.createElement("img");
       image.src = `images/item${product.product_id}.jpg`;
+      image.alt = "";
       image.alt = "";
       image.loading = "lazy";
 
@@ -275,6 +284,7 @@
           return;
         }
 
+        await window.shoppingCart.clear();
         window.location.assign("shop.php?checkout=success");
       } catch (error) {
         cartStatus.textContent = `無法完成結帳：${error.message}`;
